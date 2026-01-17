@@ -113,6 +113,11 @@ class JointStatePublisher(rclpy.node.Node):
                 upper = upper_list[0]
                 maxval = _convert_to_float(name, jtype, 'upper', upper.firstChild.data)
 
+                if jtype == 'revolute' and minval <= -1e16 and maxval >= 1e16:
+                    jtype = 'continuous'
+                    minval = -math.pi
+                    maxval = math.pi
+
             if self.zeros and name in self.zeros:
                 zeroval = self.zeros[name]
             elif minval > 0 or maxval < 0:
