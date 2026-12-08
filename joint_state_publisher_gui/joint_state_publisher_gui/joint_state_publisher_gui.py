@@ -30,6 +30,7 @@
 # POSSIBILITY OF SUCH DAMAGE.
 
 import argparse
+import math
 import random
 import signal
 import sys
@@ -313,7 +314,6 @@ def main():
     signal.signal(signal.SIGINT, signal.SIG_DFL)
     # exec() in Qt6 / PyQt; exec_() in Qt5 PySide2
     sys.exit(app.exec() if hasattr(app, 'exec') else app.exec_())
-
 
 
 if __name__ == '__main__':
