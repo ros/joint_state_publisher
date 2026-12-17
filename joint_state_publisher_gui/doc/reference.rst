@@ -52,7 +52,8 @@ Continuous joints go from -π to π.
 The sliders flow into columns when the window is wider, and a scroll bar appears when they do not
 fit.
 
-Closing the window or pressing :kbd:`Ctrl+C` stops the node.
+Closing the window, pressing :kbd:`Ctrl+C` or sending ``SIGTERM`` stops the node, and the GUI
+exits with code 0, also under ``ros2 launch``.
 
 Topics
 ------
