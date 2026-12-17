@@ -41,6 +41,7 @@ from joint_state_publisher.joint_state_publisher import JointStatePublisher
 from joint_state_publisher_gui.flow_layout import FlowLayout
 
 from python_qt_binding.QtCore import Qt
+from python_qt_binding.QtCore import QTimer
 from python_qt_binding.QtCore import Signal
 from python_qt_binding.QtCore import Slot
 from python_qt_binding.QtGui import QFont
@@ -56,6 +57,8 @@ from python_qt_binding.QtWidgets import QVBoxLayout
 from python_qt_binding.QtWidgets import QWidget
 
 import rclpy
+from rclpy.executors import ExternalShutdownException
+from rclpy.signals import SignalHandlerOptions
 
 RANGE = 10000
 LINE_EDIT_WIDTH = 45
@@ -123,6 +126,8 @@ class JointStatePublisherGui(QMainWindow):
     sliderUpdateTrigger = Signal()
     #: Emitted when a robot description is received, to rebuild the sliders.
     initialize = Signal()
+    #: Emitted from the spin thread when ROS shuts down, to close the window.
+    rosShutdown = Signal()
 
     def __init__(self, title, jsp):
         super().__init__()
@@ -175,6 +180,8 @@ class JointStatePublisherGui(QMainWindow):
         self.initialize.connect(self.initializeSliders)
         # Set up a signal for updating the sliders based on external joint info
         self.sliderUpdateTrigger.connect(self.updateSliders)
+        # Close the window, in the Qt thread, when ROS shuts down
+        self.rosShutdown.connect(self.close)
 
         # Tell self to draw sliders in case the JointStatePublisher already has a robot_description
         self.initialize.emit()
@@ -289,13 +296,17 @@ class JointStatePublisherGui(QMainWindow):
         self.running = False
 
     def loop(self):
-        while self.running:
-            rclpy.spin_once(self.jsp, timeout_sec=0.1)
+        try:
+            while self.running:
+                rclpy.spin_once(self.jsp, timeout_sec=0.1)
+        except ExternalShutdownException:
+            self.rosShutdown.emit()
 
 
 def main():
-    # Initialize rclpy with the command-line arguments
-    rclpy.init()
+    # Initialize rclpy with the command-line arguments. SIGINT and SIGTERM are handled below,
+    # because the window has to be closed from the Qt thread.
+    rclpy.init(signal_handler_options=SignalHandlerOptions.NO)
 
     # Strip off the ROS 2-specific command-line arguments
     stripped_args = rclpy.utilities.remove_ros_args(args=sys.argv)
@@ -312,10 +323,28 @@ def main():
 
     jsp_gui.show()
 
-    threading.Thread(target=jsp_gui.loop).start()
-    signal.signal(signal.SIGINT, signal.SIG_DFL)
+    spin_thread = threading.Thread(target=jsp_gui.loop)
+    spin_thread.start()
+
+    # Close the window on Ctrl+C or SIGTERM. Python only runs signal handlers while it runs
+    # Python code, and the Qt event loop runs in C++, so a timer wakes Python up regularly.
+    def close_window(signum, frame):
+        jsp_gui.close()
+
+    signal.signal(signal.SIGINT, close_window)
+    signal.signal(signal.SIGTERM, close_window)
+    timer = QTimer()
+    timer.timeout.connect(lambda: None)
+    timer.start(200)
+
     # exec() in Qt6 / PyQt; exec_() in Qt5 PySide2
-    sys.exit(app.exec() if hasattr(app, 'exec') else app.exec_())
+    ret = app.exec() if hasattr(app, 'exec') else app.exec_()
+
+    # closeEvent() stopped the spin loop
+    spin_thread.join()
+    jsp_gui.jsp.destroy_node()
+    rclpy.try_shutdown()
+    sys.exit(ret)
 
 
 if __name__ == '__main__':
