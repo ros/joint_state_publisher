@@ -121,13 +121,28 @@ The joints are then independent, and start like any other joint:
    array('d', [0.0, 0.0, 0.030000000000000002, -0.02])
    ---
 
-.. note::
+Dependent joints without a mimic tag
+------------------------------------
 
-   The node also declares a ``dependent_joints`` parameter, meant to make a joint follow
-   another one without changing the URDF
-   (``dependent_joints.<joint>.parent``, ``.factor`` and ``.offset``).
-   In this version the parameter is read but has no effect: the joint keeps its own value.
-   Use a ``<mimic>`` tag in the description instead.
+The ``dependent_joints`` parameter makes a joint follow another one, like a ``<mimic>`` tag,
+without changing the description.
+Each entry has a ``parent`` and, optionally, a ``factor`` (default 1.0) and an ``offset``
+(default 0.0); the joint gets ``parent * factor + offset``:
+
+.. code-block:: console
+
+   $ ros2 run joint_state_publisher joint_state_publisher pan_tilt.urdf --ros-args -p zeros.pan_joint:=0.3 -p dependent_joints.tilt_joint.parent:=pan_joint -p dependent_joints.tilt_joint.factor:=2.0 -p dependent_joints.tilt_joint.offset:=0.1
+
+.. code-block:: console
+
+   $ ros2 topic echo --once --flow-style --field position /joint_states
+   array('d', [0.3, 0.7, 0.030000000000000002, -0.030000000000000002])
+   ---
+
+``tilt_joint`` is 0.3 * 2.0 + 0.1 = 0.7.
+If a joint has both a ``<mimic>`` tag and a ``dependent_joints`` entry, the parameter wins.
+Entries for joints that are not in the description are ignored; a ``parent`` that is not a
+movable joint of the robot is an error.
 
 Joint limits and the safety controller
 --------------------------------------

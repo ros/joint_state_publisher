@@ -89,15 +89,15 @@ Parameters
    * - ``dependent_joints.<joint>.parent``
      - string
      - not set
-     - Declared but not applied in this version
+     - Joint that ``<joint>`` follows
    * - ``dependent_joints.<joint>.factor``
      - double
      - 1.0
-     - Declared but not applied in this version
+     - Multiplier applied to the parent
    * - ``dependent_joints.<joint>.offset``
      - double
      - 0.0
-     - Declared but not applied in this version
+     - Offset added to the parent
 
 ``zeros`` and ``dependent_joints`` are maps: each entry is its own parameter, such as
 ``zeros.tilt_joint``, or a nested map in a parameter file.
@@ -115,9 +115,10 @@ For each published joint, the value in a message is chosen like this:
 
    * - Joint
      - Value
-   * - Mimic joint
+   * - Mimic or dependent joint
      - ``parent * multiplier + offset`` for the position, ``parent * multiplier`` for the
-       velocity, the parent's effort
+       velocity, the parent's effort (``factor`` and ``offset`` for ``dependent_joints``,
+       which wins over a ``<mimic>`` tag)
    * - Any other joint
      - The starting value at first; then the last value received on any ``source_list``
        topic; in both cases moved by ``delta`` on each message
@@ -145,3 +146,5 @@ The node stops with one of these errors when the description is not valid:
 - ``URDF must have a "robot" tag``, ``SDF must have a "model" tag``, and the COLLADA
   equivalents.
 - ``Found an infinite recursive mimic chain: [...]``, when mimic joints loop.
+- ``Parent "<parent>" of dependent joint "<name>" is not a movable joint of the robot``, for a
+  ``dependent_joints`` entry whose ``parent`` is not in the description.
