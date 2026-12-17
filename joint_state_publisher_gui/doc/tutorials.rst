@@ -56,7 +56,7 @@ Randomize and Center
 
 .. code-block:: text
 
-   array('d', [-0.821424, 2.3922, -2.054601595447725, 0.032412, 0.032412])
+   array('d', [1.3674425456239059, 0.7229628105137438, 1.5613123752125722, 0.039511891219567226, 0.039511891219567226])
 
 **Center** moves every slider back to its starting position:
 
@@ -115,12 +115,11 @@ The ``zeros`` parameter sets a different starting position for some joints.
 
 .. code-block:: text
 
-   array('d', [0.4998880000000001, 1.5, -1.00028310090299, 0.0, 0.0])
+   array('d', [0.5, 1.5, -1.0, 0.0, 0.0])
 
-Positions set by **Center**, by ``zeros`` or by dragging a slider have the resolution of the slider,
-which has 10000 steps between the limits.
-That is why ``0.5`` is published as ``0.4998880000000001``.
-To publish an exact value, type it in the box.
+Positions set by **Center**, **Randomize**, ``zeros``, a typed value or a source topic are
+published exactly.
+Only dragging a slider is limited to its resolution, 10000 steps between the limits.
 
 Follow another source of joint states
 -------------------------------------
@@ -270,7 +269,7 @@ While it runs, ``/joint_states`` shows the starting position of ``shoulder``:
 
 .. code-block:: text
 
-   array('d', [0.4998880000000001, 1.5, 0.0, 0.0, 0.0])
+   array('d', [0.5, 1.5, 0.0, 0.0, 0.0])
 
 To use the GUI only while debugging, start ``joint_state_publisher`` or
 ``joint_state_publisher_gui`` depending on a launch argument, as the ``display.launch.py`` file

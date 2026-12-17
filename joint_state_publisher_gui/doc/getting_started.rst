@@ -58,8 +58,8 @@ The GUI waits until it receives the URDF, and then creates the sliders:
    [INFO] [joint_state_publisher]: Got description, configuring robot
    [INFO] [joint_state_publisher]: Centering
 
-.. image:: images/center.png
-   :alt: The window with Randomize and Center buttons and four sliders.
+.. image:: images/startup.png
+   :alt: The window with Randomize and Center buttons and four sliders; elbow shows 1.500.
 
 The window has a slider for ``shoulder``, ``elbow``, ``wrist_roll`` and ``finger_left_joint``.
 ``finger_right_joint`` has no slider because it mimics ``finger_left_joint``, and

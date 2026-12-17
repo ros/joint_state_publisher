@@ -86,7 +86,7 @@ class Slider(QWidget):
         self.label.setFont(font)
         self.row_layout.addWidget(self.label)
 
-        self.display = QLineEdit('0.00')
+        self.display = QLineEdit('0.000')
         self.display.setAlignment(Qt.AlignmentFlag.AlignRight)
         self.display.setFont(font)
         self.display.setReadOnly(False)
@@ -249,34 +249,39 @@ class JointStatePublisherGui(QMainWindow):
         if value is None or not math.isfinite(value):
             display.setText(f"{joint['position']:.3f}")
             return
-        clamped_value = max(min(value, joint['max']), joint['min'])
-        joint['position'] = clamped_value
-        display.setText(f'{clamped_value:.3f}')
+        self.setJointPosition(joint_info, max(min(value, joint['max']), joint['min']))
+
+    def setJointPosition(self, joint_info, value):
+        # Set the exact value, and only move the slider to show it. Going through the slider
+        # would round the value to its resolution, and would not update the text when the
+        # slider is already at that step.
+        joint_info['joint']['position'] = value
+        self.showJointPosition(joint_info)
+
+    def showJointPosition(self, joint_info):
+        joint = joint_info['joint']
+        joint_info['display'].setText(f"{joint['position']:.3f}")
         joint_info['slider'].blockSignals(True)
         try:
-            joint_info['slider'].setValue(self.valueToSlider(clamped_value, joint))
+            joint_info['slider'].setValue(self.valueToSlider(joint['position'], joint))
         finally:
             joint_info['slider'].blockSignals(False)
 
     @Slot()
     def updateSliders(self):
         for name, joint_info in self.joint_map.items():
-            joint = joint_info['joint']
-            slidervalue = self.valueToSlider(joint['position'], joint)
-            joint_info['slider'].setValue(slidervalue)
+            self.showJointPosition(joint_info)
 
     def centerEvent(self, event):
         self.jsp.get_logger().info('Centering')
         for name, joint_info in self.joint_map.items():
-            joint = joint_info['joint']
-            joint_info['slider'].setValue(self.valueToSlider(joint['zero'], joint))
+            self.setJointPosition(joint_info, joint_info['joint']['zero'])
 
     def randomizeEvent(self, event):
         self.jsp.get_logger().info('Randomizing')
         for name, joint_info in self.joint_map.items():
             joint = joint_info['joint']
-            joint_info['slider'].setValue(
-                self.valueToSlider(random.uniform(joint['min'], joint['max']), joint))
+            self.setJointPosition(joint_info, random.uniform(joint['min'], joint['max']))
 
     def valueToSlider(self, value, joint):
         return int((value - joint['min']) * float(RANGE) / (joint['max'] - joint['min']))
