@@ -45,6 +45,8 @@ Window
 
 A typed value is used exactly; values outside the limits are clamped, and text that is not a
 number is ignored.
+**Randomize**, **Center** and values from source topics are also used exactly; only dragging a
+slider is limited to its 10000 steps.
 
 There is one slider for each revolute, prismatic and continuous joint, except mimic joints and
 joints whose lower and upper limits are equal.
