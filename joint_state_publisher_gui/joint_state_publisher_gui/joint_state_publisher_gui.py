@@ -119,7 +119,9 @@ class Slider(QWidget):
 
 
 class JointStatePublisherGui(QMainWindow):
+    #: Emitted when joint positions change outside the window, to move the sliders.
     sliderUpdateTrigger = Signal()
+    #: Emitted when a robot description is received, to rebuild the sliders.
     initialize = Signal()
 
     def __init__(self, title, jsp):

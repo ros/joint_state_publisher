@@ -1,0 +1,16 @@
+type: 'rosdoc2 config'
+version: 1
+
+---
+
+settings:
+    generate_package_index: true
+    always_run_doxygen: false
+    always_run_sphinx_apidoc: true
+    python_source: 'joint_state_publisher_gui'
+
+builders:
+    - sphinx: {
+        name: 'joint_state_publisher_gui',
+        output_dir: ''
+    }
