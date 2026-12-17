@@ -6,6 +6,9 @@ will continually publish values for all of the movable joints in the URDF to the
 In combination with `robot_state_publisher`, this ensures that there is a valid transform for all joints
 even when the joint doesn't have encoder data.
 
+The [package documentation](https://docs.ros.org/en/rolling/p/joint_state_publisher/) has a getting started guide,
+tutorials for every parameter and a reference.
+
 Published Topics
 ----------------
 * `/joint_states` (`sensor_msgs/msg/JointState`) - The state of all of the movable joints in the system.
@@ -26,7 +29,7 @@ Parameters
 * `source_list` (array of strings) - Each string in this array represents a topic name.  For each string, create a subscription to the named topic of type `sensor_msgs/msg/JointState`.  Publication to that topic will update the joints named in the message.  Defaults to an empty array.
 * `delta` (double) - How much to automatically move joints during each iteration.  Defaults to 0.0.
 
-#### Mapped Parameters
+### Mapped Parameters
 
 These parameters map from joint_names to values. The format to use these parameters is `<parameter>.<key>:=<value>`, where a new parameter is defined for each key. See below for examples.
 
