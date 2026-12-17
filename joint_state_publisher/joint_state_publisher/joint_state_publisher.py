@@ -30,6 +30,7 @@
 # Standard Python imports
 import argparse
 import math
+import signal
 import sys
 import xml.dom.minidom
 
@@ -39,6 +40,7 @@ import packaging.version
 # ROS 2 imports
 from rcl_interfaces.msg import ParameterDescriptor, ParameterType
 import rclpy
+import rclpy.executors
 import rclpy.node
 import sensor_msgs.msg
 import std_msgs.msg
@@ -566,15 +568,22 @@ def main():
     # Parse the remaining arguments, noting that the passed-in args must *not*
     # contain the name of the program.
     parsed_args = parser.parse_args(args=stripped_args[1:])
-    jsp = JointStatePublisher(parsed_args.description_file)
 
+    jsp = None
     try:
+        jsp = JointStatePublisher(parsed_args.description_file)
         rclpy.spin(jsp)
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, rclpy.executors.ExternalShutdownException):
+        # Ctrl+C, or SIGINT/SIGTERM from ros2 launch: rclpy has already shut
+        # down the context, so just clean up.
         pass
-
-    jsp.destroy_node()
-    rclpy.try_shutdown()
+    finally:
+        # Under ros2 launch, Ctrl+C sends SIGINT twice (from the terminal and from
+        # launch); don't let the second one interrupt the cleanup.
+        signal.signal(signal.SIGINT, signal.SIG_IGN)
+        if jsp is not None:
+            jsp.destroy_node()
+        rclpy.try_shutdown()
 
 
 if __name__ == '__main__':
