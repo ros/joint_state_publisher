@@ -137,7 +137,9 @@ effort; joints without a value get 0.
 Errors
 ------
 
-The node stops with one of these errors when the description is not valid:
+The node stops with one of these errors when the description file is not valid.
+A description received on the ``robot_description`` topic with the same problem is logged as a
+warning and ignored:
 
 - ``Limits must be specified for joint "<name>" of type "<type>"``, and the same message for a
   missing ``lower`` or ``upper`` limit.
@@ -145,3 +147,5 @@ The node stops with one of these errors when the description is not valid:
 - ``URDF must have a "robot" tag``, ``SDF must have a "model" tag``, and the COLLADA
   equivalents.
 - ``Found an infinite recursive mimic chain: [...]``, when mimic joints loop.
+
+It also stops with ``"rate" must be greater than 0, got <rate>`` when ``rate`` is 0 or less.
