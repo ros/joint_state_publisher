@@ -262,9 +262,6 @@ class JointStatePublisher(rclpy.node.Node):
                 dependent_joints[name] = entry
                 continue
 
-            if name in dependent_joints:
-                continue
-
             if self.zeros and name in self.zeros:
                 zeroval = self.zeros[name]
             elif minval > 0 or maxval < 0:
@@ -291,6 +288,19 @@ class JointStatePublisher(rclpy.node.Node):
             (free_joints, joint_list, dependent_joints) = self.init_collada(xmldom)
         else:
             (free_joints, joint_list, dependent_joints) = self.init_urdf(xmldom)
+
+        # Joints in the dependent_joints parameter follow their parent, like a
+        # <mimic> tag; when both exist for a joint, the parameter wins.
+        for name, entry in self.param_dependent_joints.items():
+            if name not in joint_list:
+                continue
+            parent = entry['parent']
+            if parent not in joint_list:
+                raise Exception(
+                    f'Parent "{parent}" of dependent joint "{name}" is not a movable joint '
+                    'of the robot')
+            free_joints.pop(name, None)
+            dependent_joints[name] = entry
 
         self.free_joints = free_joints
         self.joint_list = joint_list  # for maintaining the original order of the joints
@@ -379,7 +389,8 @@ class JointStatePublisher(rclpy.node.Node):
 
         self.free_joints = {}
         self.joint_list = []  # for maintaining the original order of the joints
-        self.dependent_joints = self.parse_dependent_joints()
+        self.dependent_joints = {}
+        self.param_dependent_joints = self.parse_dependent_joints()
         self.use_mimic = self.get_param('use_mimic_tags')
         self.use_small = self.get_param('use_smallest_joint_limits')
 
