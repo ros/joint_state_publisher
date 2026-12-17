@@ -474,8 +474,9 @@ class JointStatePublisher(rclpy.node.Node):
         if self.delta > 0:
             self.update(self.delta)
 
-        # Initialize msg.position, msg.velocity, and msg.effort.
-        has_position = len(self.dependent_joints.items()) > 0
+        # Initialize msg.position, msg.velocity, and msg.effort. Dependent joints
+        # take their values from their parent, so only the free joints count.
+        has_position = False
         has_velocity = False
         has_effort = False
         for name, joint in self.free_joints.items():
@@ -537,6 +538,9 @@ class JointStatePublisher(rclpy.node.Node):
 
     def update(self, delta):
         for name, joint in self.free_joints.items():
+            if 'position' not in joint:
+                # No default position and none received from a source yet.
+                continue
             forward = joint.get('forward', True)
             if forward:
                 joint['position'] += delta

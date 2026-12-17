@@ -180,8 +180,8 @@ This is a quick way to see that a model moves as expected, without a GUI.
 limit, and the fingers move between their limits on every step, because 0.25 is larger than
 their whole range.
 
-``delta`` needs the default positions; don't combine it with
-``publish_default_positions:=false``.
+With ``publish_default_positions:=false``, ``delta`` only moves the joints that already got a
+position from a ``source_list`` topic.
 
 Merging joint states from other topics
 --------------------------------------
@@ -246,12 +246,10 @@ By default only positions are published.
 .. code-block:: console
 
    $ ros2 topic echo --once --flow-style /joint_states
-   {header: {stamp: {sec: 1797461803, nanosec: 674442915}, frame_id: ''}, name: [pan_joint, tilt_joint, left_finger_joint, right_finger_joint], position: [0.0, 0.0, 0.0, 0.0], velocity: [0.0, 0.0, 0.0, -0.0], effort: [0.0, 0.0, 0.0, 0.0]}
+   {header: {stamp: {sec: 1797499906, nanosec: 407309487}, frame_id: ''}, name: [pan_joint, tilt_joint, left_finger_joint, right_finger_joint], position: [], velocity: [0.0, 0.0, 0.0, -0.0], effort: [0.0, 0.0, 0.0, 0.0]}
    ---
 
-The positions are still there, all 0, because ``pan_tilt.urdf`` has a mimic joint: a robot
-with mimic joints always gets a position array.
-Without mimic joints, ``position`` is empty.
+Mimic joints follow their parent, so they only get a position once their parent has one.
 
 Values received on ``source_list`` topics are published whatever these parameters say.
 
