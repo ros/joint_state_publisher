@@ -350,7 +350,7 @@ class JointStatePublisher(rclpy.node.Node):
         try:
             self.configure_robot(msg.data)
         except Exception as e:
-            self.get_logger().warn(str(e))
+            self.get_logger().warning(str(e))
 
     def __init__(self, description_file):
         super().__init__('joint_state_publisher',
@@ -429,25 +429,27 @@ class JointStatePublisher(rclpy.node.Node):
 
         self.pub = self.create_publisher(sensor_msgs.msg.JointState, 'joint_states', 10)
 
-        self.timer = self.create_timer(1.0 / self.get_param('rate'), self.timer_callback)
+        rate = self.get_param('rate')
+        if rate <= 0:
+            raise Exception(f'"rate" must be greater than 0, got {rate}')
+        self.timer = self.create_timer(1.0 / rate, self.timer_callback)
 
     def source_cb(self, msg):
+        num_names = len(msg.name)
+        if any(0 < len(values) < num_names for values in (msg.position, msg.velocity, msg.effort)):
+            # Use the values that are there; joints past the end of an array keep their value.
+            self.get_logger().warning(
+                f'Received a JointState with {num_names} names but {len(msg.position)} '
+                f'positions, {len(msg.velocity)} velocities and {len(msg.effort)} efforts',
+                throttle_duration_sec=5.0)
+
         for i, name in enumerate(msg.name):
             if name not in self.free_joints:
                 continue
 
-            if msg.position:
-                position = msg.position[i]
-            else:
-                position = None
-            if msg.velocity:
-                velocity = msg.velocity[i]
-            else:
-                velocity = None
-            if msg.effort:
-                effort = msg.effort[i]
-            else:
-                effort = None
+            position = msg.position[i] if i < len(msg.position) else None
+            velocity = msg.velocity[i] if i < len(msg.velocity) else None
+            effort = msg.effort[i] if i < len(msg.effort) else None
 
             joint = self.free_joints[name]
             if position is not None:

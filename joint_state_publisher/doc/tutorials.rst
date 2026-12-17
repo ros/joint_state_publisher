@@ -25,8 +25,7 @@ file.
 - COLLADA: only revolute joints whose lower and upper limits differ are published.
 
 Every published joint needs limits, except continuous joints, which use -pi to pi.
-A joint without them stops the node, whether the description comes from a file or from the
-topic.
+A joint without them stops the node when the description comes from a file.
 ``nolimit.urdf`` is ``pan_tilt.urdf`` without the ``<limit>`` tag of ``tilt_joint``:
 
 .. code-block:: console
@@ -34,6 +33,14 @@ topic.
    $ ros2 run joint_state_publisher joint_state_publisher nolimit.urdf
    ...
    Exception: Limits must be specified for joint "tilt_joint" of type "revolute"
+
+When the same description arrives on the ``robot_description`` topic, the node logs a warning,
+keeps the description it had (if any) and keeps running:
+
+.. code-block:: console
+
+   [INFO] [joint_state_publisher]: Got description, configuring robot
+   [WARN] [joint_state_publisher]: Limits must be specified for joint "tilt_joint" of type "revolute"
 
 Each joint starts at:
 
@@ -226,8 +233,17 @@ Here, only a velocity for ``pan_joint``:
 
 Once any joint has a velocity, the message has a velocity for every joint; the others are 0.
 
-Each array in a source message must have one entry per name, or be empty.
-A message with fewer positions than names stops the node with an ``IndexError``.
+Each array in a source message should have one entry per name, or be empty.
+If an array is shorter, the node uses the values that are there, leaves the other joints as they
+were, and logs a warning (at most every 5 seconds):
+
+.. code-block:: console
+
+   $ ros2 topic pub --once /encoders sensor_msgs/msg/JointState "{name: [pan_joint, tilt_joint], position: [0.2]}"
+
+.. code-block:: console
+
+   [WARN] [joint_state_publisher]: Received a JointState with 2 names but 1 positions, 0 velocities and 0 efforts
 
 Don't add the node's own ``joint_states`` topic to ``source_list``: it would only read its
 own messages back.
@@ -270,7 +286,8 @@ Publishing rate
    average rate: 49.977
    	min: 0.013s max: 0.027s std dev: 0.00144s window: 49
 
-``rate`` must be greater than 0.
+``rate`` must be greater than 0; otherwise the node stops with
+``Exception: "rate" must be greater than 0, got 0``.
 
 Namespaces and changing the description
 ---------------------------------------
